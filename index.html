@@ -1,0 +1,1974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PaySuite Payroll</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter','Segoe UI',sans-serif;background:#f8fafc;color:#1f2937;font-size:13px;height:100vh;overflow:hidden}
+
+.sidebar{width:220px;height:100vh;background:#ffffff;color:#1f2937;position:fixed;padding:20px 0;overflow-y:auto;box-shadow:0 2px 8px rgba(0,0,0,0.08);z-index:1000;border-right:1px solid #e2e8f0}
+.sidebar h3{padding:0 15px 18px;font-size:14px;font-weight:700;border-bottom:1px solid #f1f5f9;margin-bottom:12px;color:#0f172a;letter-spacing:-0.3px;text-transform:uppercase;color:#64748b}
+.sidebar button,.sidebar-label{display:block;width:calc(100% - 20px);margin:0 10px 6px;padding:10px 12px;border:none;background:#f8fafc;color:#475569;border-radius:6px;cursor:pointer;font-size:13px;font-weight:500;transition:all 0.2s ease;text-align:left}
+.sidebar button:hover,.sidebar-label:hover{background:#f1f5f9;color:#1e293b}
+.sidebar button.active{background:#0f172a;color:#ffffff;font-weight:600;box-shadow:0 2px 4px rgba(15,23,42,0.1)}
+.sidebar-label{cursor:pointer;padding-left:12px}
+.sidebar input[type="file"]{display:none}
+
+.main{margin-left:220px;padding:20px;height:100vh;overflow-y:auto;background:#f8fafc}
+.main::-webkit-scrollbar{width:6px}
+.main::-webkit-scrollbar-track{background:#f1f5f9}
+.main::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:10px}
+.main::-webkit-scrollbar-thumb:hover{background:#94a3b8}
+
+.page-header{margin-bottom:20px}
+.page-header h2{font-size:24px;font-weight:700;color:#0f172a;margin-bottom:4px;letter-spacing:-0.5px}
+.page-header p{font-size:13px;color:#64748b}
+
+.dashboard-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.stat-card{background:#ffffff;padding:16px;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,0.06);border:1px solid #e2e8f0;transition:all 0.3s ease;overflow:hidden;position:relative}
+.stat-card::before{content:'';position:absolute;top:0;left:0;width:4px;height:100%;background:linear-gradient(135deg,#3b82f6,#1e40af);border-radius:8px 0 0 8px}
+.stat-card:hover{box-shadow:0 4px 12px rgba(0,0,0,0.08);border-color:#cbd5e1;transform:translateY(-2px)}
+.stat-card.salary::before{background:linear-gradient(135deg,#10b981,#047857)}
+.stat-card.reports::before{background:linear-gradient(135deg,#f59e0b,#d97706)}
+.stat-label{font-size:11px;color:#94a3b8;margin-bottom:8px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px}
+.stat-value{font-size:24px;color:#0f172a;font-weight:700;margin-bottom:2px}
+.stat-change{font-size:11px;color:#10b981;font-weight:500}
+.stat-change.negative{color:#ef4444}
+
+.charts-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:20px}
+.chart-card{background:#ffffff;padding:16px;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,0.06);border:1px solid #e2e8f0}
+.chart-card h3{font-size:13px;font-weight:600;color:#0f172a;margin-bottom:12px;letter-spacing:-0.2px}
+.chart-card canvas{max-height:250px}
+
+.payroll-section{background:#ffffff;padding:16px;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,0.06);border:1px solid #e2e8f0;margin-bottom:12px}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:24px}
+.card{background:#ffffff;padding:16px;border-radius:6px;box-shadow:0 1px 2px rgba(0,0,0,0.05);border:1px solid #e5e7eb;transition:all 0.2s ease}
+.card:hover{box-shadow:0 2px 4px rgba(0,0,0,0.08);border-color:#d1d5db}
+.card div{font-size:12px;color:#6b7280;margin-bottom:8px;font-weight:500}
+.card b{font-size:24px;color:#111827;font-weight:700}
+
+.form{background:#ffffff;padding:16px;border-radius:6px;box-shadow:0 1px 2px rgba(0,0,0,0.05);border:1px solid #e5e7eb;margin-bottom:16px}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.form input,.form button,.form select{padding:8px 12px;border-radius:4px;border:1px solid #d1d5db;font-size:13px;font-family:inherit;transition:all 0.2s ease}
+.form input{background:#ffffff;color:#1f2937}
+.form select{background:#ffffff;color:#1f2937;cursor:pointer}
+.form input:focus,.form select:focus{outline:none;border-color:#9ca3af;background:#f9fafb;box-shadow:0 0 0 2px rgba(0,0,0,0.05)}
+.form input::placeholder{color:#9ca3af}
+.form button{background:#0f172a;color:#ffffff;border:none;cursor:pointer;font-weight:600;margin-top:10px;grid-column:span 2}
+.form button:hover{background:#1e293b;transform:translateY(-1px);box-shadow:0 2px 4px rgba(0,0,0,0.1)}
+.form button:active{transform:translateY(0)}
+
+.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-bottom:16px}
+.emp-card{background:#ffffff;padding:12px;border-radius:6px;box-shadow:0 1px 2px rgba(0,0,0,0.05);border:1px solid #e5e7eb;cursor:pointer;transition:all 0.2s ease;text-align:center}
+.emp-card:hover{box-shadow:0 4px 8px rgba(0,0,0,0.1);border-color:#d1d5db;transform:translateY(-2px)}
+.emp-card img{width:50px;height:50px;border-radius:4px;object-fit:cover;background:#f3f4f6;margin:0 auto 8px;display:block;border:1px solid #e5e7eb}
+.emp-card b{display:block;font-size:12px;color:#111827;margin-bottom:4px;word-break:break-word;font-weight:600}
+.emp-card p{font-size:11px;color:#6b7280;margin-bottom:8px;line-height:1.4}
+.emp-card-buttons{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.emp-card button{padding:6px;font-size:11px;background:#e5e7eb;color:#111827;border:1px solid #d1d5db;border-radius:4px;cursor:pointer;transition:all 0.2s ease;font-weight:500}
+.emp-card button:hover{background:#d1d5db;border-color:#9ca3af}
+.emp-card button:nth-child(2){background:#fee2e2;color:#7f1d1d;border-color:#fecaca}
+.emp-card button:nth-child(2):hover{background:#fecaca;border-color:#fca5a5}
+
+.emp-tenure{font-size:10px;color:#64748b;background:#f1f5f9;padding:4px 6px;border-radius:3px;margin-bottom:4px}
+.emp-probation{font-size:10px;padding:4px 6px;border-radius:3px;margin-bottom:4px;font-weight:600}
+.emp-probation.active{background:#dcfce7;color:#15803d;border:1px solid #bbf7d0}
+.emp-probation.probation{background:#fee2e2;color:#7f1d1d;border:1px solid #fecaca}
+
+.payroll-history{display:flex;flex-direction:column;gap:10px}
+.payroll-item{background:#f8fafc;padding:14px;border-radius:6px;border:1px solid #e2e8f0;display:grid;grid-template-columns:1fr auto auto auto auto 80px;gap:12px;align-items:center;transition:all 0.2s ease}
+.payroll-item:hover{background:#f1f5f9;border-color:#cbd5e1;box-shadow:0 2px 4px rgba(0,0,0,0.05)}
+.payroll-month{font-weight:600;color:#0f172a;font-size:13px;min-width:100px}
+.payroll-amount{text-align:right;font-weight:600;color:#0f172a;min-width:90px}
+.payroll-amount.gross{color:#3b82f6}
+.payroll-amount.tax{color:#ef4444}
+.payroll-amount.lunch{color:#f59e0b}
+.payroll-amount.other{color:#8b5cf6}
+.payroll-amount.net{color:#10b981;font-weight:700;font-size:14px}
+.payroll-actions{display:flex;gap:6px}
+.payroll-actions button{padding:5px 10px;font-size:11px;background:#fee2e2;color:#7f1d1d;border:1px solid #fecaca;border-radius:4px;cursor:pointer;font-weight:500;transition:all 0.2s ease}
+.payroll-actions button:hover{background:#fecaca;border-color:#fca5a5}
+
+.trash-grid{display:grid;gap:10px}
+.trash-item{background:#f8fafc;padding:12px;border-radius:6px;border:1px solid #e2e8f0;display:grid;grid-template-columns:1fr 120px;gap:12px;align-items:center;transition:all 0.2s ease}
+.trash-item:hover{background:#f1f5f9;border-color:#cbd5e1}
+.trash-item-info{min-width:0}
+.trash-item-name{font-size:13px;font-weight:600;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trash-item-type{font-size:11px;color:#94a3b8;margin-top:3px}
+.trash-item-actions{display:flex;gap:6px;justify-content:flex-end}
+.trash-item-actions button{padding:5px 10px;font-size:11px;background:#e5e7eb;color:#111827;border:1px solid #d1d5db;border-radius:4px;cursor:pointer;font-weight:500;transition:all 0.2s ease}
+.trash-item-actions button:hover{background:#d1d5db}
+.trash-item-actions button:last-child{background:#fee2e2;color:#7f1d1d;border-color:#fecaca}
+.trash-item-actions button:last-child:hover{background:#fecaca;border-color:#fca5a5}
+
+.modal{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);display:none;align-items:center;justify-content:center;z-index:2000;padding:20px;overflow:auto;backdrop-filter:blur(2px)}
+.modal-content{background:#ffffff;padding:24px;border-radius:8px;width:95%;max-width:1100px;max-height:85vh;overflow-y:auto;animation:slideUp 0.3s ease;position:relative;box-shadow:0 20px 60px rgba(0,0,0,0.2);border:1px solid #e2e8f0;margin:auto}
+@keyframes slideUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+
+.modal-actions{position:absolute;top:16px;right:16px;display:flex;gap:8px;z-index:10}
+.modal-actions button{padding:8px 16px;border:1px solid #d1d5db;border-radius:4px;cursor:pointer;font-size:12px;font-weight:600;transition:all 0.2s ease;background:#ffffff;color:#1f2937}
+.modal-actions button:first-child{background:#0f172a;color:#ffffff;border-color:#0f172a}
+.modal-actions button:first-child:hover{background:#1e293b}
+.modal-actions button:last-child:hover{background:#f1f5f9}
+
+#empModal .modal-content{background:#ffffff;padding:0;box-shadow:0 20px 60px rgba(0,0,0,0.2);max-width:600px;border:none;width:90%;max-height:90vh;overflow-y:auto}
+
+.emp-view-card{width:100%;background:#ffffff;border-radius:8px;padding:0;text-align:center;position:relative;overflow:hidden;border:1px solid #e5e7eb}
+.emp-view-header{background:#f8fafc;padding:24px 20px 20px;border-bottom:1px solid #e2e8f0}
+.emp-view-card img{width:80px;height:80px;border-radius:6px;object-fit:cover;background:#e5e7eb;margin:0 auto 12px;display:block;border:2px solid #ffffff}
+.emp-view-card h3{font-size:18px;font-weight:700;color:#0f172a;margin:8px 0}
+.emp-view-card p{font-size:12px;color:#64748b;margin:0}
+
+.emp-view-body{padding:20px;overflow-y:auto}
+.emp-info-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.emp-info-item{text-align:left;background:#f8fafc;padding:10px;border-radius:4px;border:1px solid #e2e8f0}
+.emp-info-label{font-size:10px;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:0.3px;margin-bottom:3px}
+.emp-info-value{font-size:12px;font-weight:600;color:#0f172a}
+
+.emp-view-footer{padding:16px 20px;border-top:1px solid #e2e8f0;display:flex;gap:8px;justify-content:flex-end}
+.emp-view-card button{padding:8px 16px;background:#0f172a;color:#ffffff;border:none;border-radius:4px;cursor:pointer;font-weight:600;transition:all 0.2s ease;font-size:13px}
+.emp-view-card button:hover{background:#1e293b}
+
+.edit-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.edit-form-grid input,.edit-form-grid select{padding:8px 12px;border-radius:4px;border:1px solid #d1d5db;font-size:12px;font-family:inherit;transition:all 0.2s ease;background:#ffffff;color:#1f2937}
+.edit-form-grid select{cursor:pointer}
+.edit-form-grid input:focus,.edit-form-grid select:focus{outline:none;border-color:#9ca3af;box-shadow:0 0 0 2px rgba(0,0,0,0.05)}
+.edit-section-title{grid-column:1/-1;font-size:12px;font-weight:700;color:#0f172a;margin-top:12px;margin-bottom:6px;border-bottom:1px solid #e2e8f0;padding-bottom:6px}
+
+.reports-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;max-width:900px}
+.report-card{background:#ffffff;border:1px solid #e2e8f0;border-radius:6px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.06);transition:all 0.2s ease}
+.report-card:hover{box-shadow:0 4px 12px rgba(0,0,0,0.08);border-color:#cbd5e1}
+
+.report-card-header{background:#f8fafc;padding:12px;border-bottom:1px solid #e2e8f0;display:flex;gap:10px;align-items:flex-start}
+.report-card-icon{width:36px;height:36px;background:#dbeafe;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.report-card-title{flex:1;min-width:0}
+.report-card-name{font-size:13px;font-weight:600;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.report-card-date{font-size:11px;color:#94a3b8;margin-top:2px}
+
+.report-card-footer{padding:10px 12px;display:flex;gap:6px;justify-content:flex-end;border-top:1px solid #e2e8f0}
+.report-card-footer button{padding:6px 10px;font-size:11px;background:#e5e7eb;color:#0f172a;border:1px solid #d1d5db;border-radius:4px;cursor:pointer;transition:all 0.2s ease;font-weight:500}
+.report-card-footer button:hover{background:#d1d5db;border-color:#9ca3af}
+.report-card-footer button:last-child{background:#fee2e2;color:#7f1d1d;border-color:#fecaca}
+.report-card-footer button:last-child:hover{background:#fecaca;border-color:#fca5a5}
+
+.report-content-wrapper{overflow-x:auto}
+
+table{width:100%;border-collapse:collapse;background:#ffffff;margin-top:12px;border-radius:6px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,0.05);border:1px solid #e2e8f0}
+th,td{padding:10px 12px;border-bottom:1px solid #e2e8f0;text-align:left;font-size:12px}
+th{background:#f8fafc;font-weight:700;color:#0f172a;border-bottom:2px solid #cbd5e1;text-transform:uppercase;font-size:10px;letter-spacing:0.3px}
+tbody tr:hover{background:#f8fafc}
+tbody tr:nth-child(even){background:#f1f5f9}
+td.amount-col,th.amount-col,td.remarks-col,th.remarks-col{text-align:right;font-weight:600}
+
+.report-header{margin-bottom:16px;padding-bottom:12px;border-bottom:2px solid #e2e8f0}
+.report-header h3{font-size:16px;font-weight:700;color:#0f172a;margin-bottom:2px}
+.report-header p{font-size:12px;color:#64748b}
+
+.section-title{font-size:14px;font-weight:700;color:#0f172a;margin-bottom:12px;margin-top:12px;letter-spacing:-0.2px}
+
+#fileList{display:grid;gap:0}
+#payrollList{display:flex;flex-direction:column;gap:10px}
+#trashList{display:grid;gap:0}
+
+.empty-state{text-align:center;padding:40px 20px;color:#94a3b8}
+.empty-state p{font-size:13px;margin-bottom:12px}
+
+.about-container{max-width:800px;margin:0 auto}
+.about-card{background:#ffffff;border-radius:8px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.06);border:1px solid #e2e8f0}
+.about-header{background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%);color:#ffffff;padding:40px 20px;text-align:center}
+.about-header .logo{font-size:48px;margin-bottom:16px}
+.about-header h2{font-size:28px;font-weight:700;margin-bottom:8px;letter-spacing:-0.5px}
+.about-header p{font-size:14px;opacity:0.9}
+
+.about-section{padding:24px;border-bottom:1px solid #e2e8f0}
+.about-section:last-child{border-bottom:none}
+.about-section-title{font-size:14px;font-weight:700;color:#0f172a;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.about-section-content{font-size:13px;color:#475569;line-height:1.8}
+.about-info-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.about-info-item{background:#f8fafc;padding:12px;border-radius:6px;border:1px solid #e2e8f0}
+.about-info-label{font-size:11px;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:0.3px;margin-bottom:4px}
+.about-info-value{font-size:13px;font-weight:600;color:#0f172a}
+.features-list{list-style:none;padding:0}
+.features-list li{padding:8px 0;font-size:13px;color:#475569;display:flex;align-items:center;gap:8px}
+.features-list li:before{content:'✓';color:#10b981;font-weight:700}
+
+.privacy-box{background:#f0f9ff;padding:16px;border-radius:6px;border:1px solid #bfdbfe;font-size:12px;color:#0c4a6e;line-height:1.6}
+
+.photo-upload-section{text-align:center;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid #e2e8f0}
+.photo-preview{width:80px;height:80px;border-radius:6px;object-fit:cover;border:2px solid #e2e8f0;margin:0 auto 8px;display:block}
+
+/* Enhanced Department Styles */
+.dept-container{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:16px}
+
+.dept-card{background:linear-gradient(135deg,#ffffff 0%,#f8fafc 100%);padding:20px;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,0.08);border:1px solid #e2e8f0;cursor:pointer;transition:all 0.3s ease;position:relative;overflow:hidden}
+
+.dept-card::before{content:'';position:absolute;top:0;left:0;width:100%;height:4px;background:linear-gradient(90deg,#3b82f6,#1e40af);border-radius:10px 10px 0 0}
+
+.dept-card:hover{box-shadow:0 8px 16px rgba(0,0,0,0.12);border-color:#cbd5e1;transform:translateY(-4px)}
+
+.dept-card-header{margin-bottom:16px}
+
+.dept-card-title{font-size:16px;font-weight:700;color:#0f172a;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+
+.dept-card-title-icon{width:32px;height:32px;background:#dbeafe;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+
+.dept-card-info-grid{display:grid;gap:12px;margin-bottom:16px}
+
+.dept-card-info-item{background:#ffffff;padding:10px 12px;border-radius:6px;border:1px solid #e5e7eb;display:flex;gap:8px}
+
+.dept-card-info-icon{width:24px;height:24px;background:#f1f5f9;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;color:#64748b}
+
+.dept-card-info-content{flex:1;min-width:0}
+
+.dept-card-info-label{font-size:10px;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:0.2px;margin-bottom:2px}
+
+.dept-card-info-value{font-size:12px;font-weight:600;color:#0f172a;word-break:break-word}
+
+.dept-sub-depts{margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid #e2e8f0}
+
+.dept-sub-depts-title{font-size:11px;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:0.2px;margin-bottom:6px}
+
+.dept-sub-dept-item{background:#f8fafc;padding:8px 10px;border-radius:4px;border-left:3px solid #3b82f6;font-size:12px;color:#0f172a;font-weight:500;margin-bottom:4px;display:flex;justify-content:space-between;align-items:center}
+
+.dept-sub-dept-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.dept-sub-dept-budget{font-size:11px;color:#64748b;margin-right:8px;white-space:nowrap}
+
+.dept-sub-dept-actions{display:flex;gap:4px}
+
+.dept-sub-dept-edit,.dept-sub-dept-delete{background:#fee2e2;color:#7f1d1d;border:none;padding:2px 6px;border-radius:3px;font-size:10px;cursor:pointer;font-weight:500;transition:all 0.2s ease}
+
+.dept-sub-dept-edit{background:#e0f2fe;color:#0c4a6e}
+
+.dept-sub-dept-edit:hover{background:#bae6fd}
+
+.dept-sub-dept-delete:hover{background:#fecaca}
+
+.dept-card-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid #e2e8f0}
+
+.dept-stat-item{text-align:center}
+
+.dept-stat-label{font-size:10px;color:#94a3b8;font-weight:600;text-transform:uppercase}
+
+.dept-stat-value{font-size:14px;color:#0f172a;font-weight:700;margin-top:2px}
+
+.dept-card-buttons{display:flex;gap:8px;flex-wrap:wrap}
+
+.dept-card-buttons button{flex:1;min-width:120px;padding:8px 12px;font-size:11px;border-radius:4px;cursor:pointer;font-weight:600;transition:all 0.2s ease;border:1px solid #d1d5db}
+
+.dept-card-buttons button:first-child{background:#e0f2fe;color:#0c4a6e;border-color:#bfdbfe}
+
+.dept-card-buttons button:first-child:hover{background:#bae6fd;border-color:#7dd3fc}
+
+.dept-card-buttons button:nth-child(2){background:#0f172a;color:#ffffff;border:none}
+
+.dept-card-buttons button:nth-child(2):hover{background:#1e293b}
+
+.dept-card-buttons button:last-child{background:#fee2e2;color:#7f1d1d;border-color:#fecaca}
+
+.dept-card-buttons button:last-child:hover{background:#fecaca;border-color:#fca5a5}
+
+.add-btn-primary{background:#0f172a !important;color:#ffffff !important;border:none !important;padding:12px 24px !important;margin-bottom:20px !important;border-radius:6px !important;cursor:pointer !important;font-weight:600 !important;font-size:13px !important;transition:all 0.2s ease !important;display:inline-flex !important;align-items:center !important;gap:8px !important}
+
+.add-btn-primary:hover{background:#1e293b !important;transform:translateY(-1px) !important;box-shadow:0 2px 4px rgba(0,0,0,0.1) !important}
+
+.add-btn-primary:active{transform:translateY(0) !important}
+
+@media print{
+body{background:white;margin:0;padding:0}
+.sidebar,.main{display:none}
+#reportModal .modal-content{max-width:100%;padding:20px;box-shadow:none;border:none}
+.modal{position:static;background:white;display:block;padding:0}
+.modal-actions{display:none}
+table{box-shadow:none;border:none}
+}
+
+@media(max-width:768px){
+.sidebar{width:180px}
+.main{margin-left:180px;padding:12px}
+.card-grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+.form-grid{grid-template-columns:1fr}
+.form button{grid-column:span 1}
+.cards{grid-template-columns:1fr}
+.emp-info-grid{grid-template-columns:1fr}
+.modal-content{width:90%;max-width:800px}
+.reports-grid{grid-template-columns:1fr}
+.dashboard-grid{grid-template-columns:1fr}
+.charts-grid{grid-template-columns:1fr}
+.payroll-item{grid-template-columns:1fr auto;gap:8px}
+.payroll-amount{min-width:auto}
+.edit-form-grid{grid-template-columns:1fr}
+.about-info-grid{grid-template-columns:1fr}
+.about-header h2{font-size:24px}
+.dept-container{grid-template-columns:1fr}
+}
+</style>
+</head>
+
+<body>
+
+<div class="sidebar">
+<h3>📊 PaySuite</h3>
+<button onclick="show('dashboard')" class="active">Dashboard</button>
+<button onclick="show('departments')">Departments</button>
+<button onclick="show('employees')">Employees</button>
+<button onclick="show('payroll')">Payroll</button>
+<button onclick="show('reports')">Reports</button>
+<button onclick="show('trash')">Trash</button>
+<button onclick="show('about')">About</button>
+<button onclick="backup()">Backup</button>
+<label class="sidebar-label" for="restoreFile">Restore</label>
+<input type="file" id="restoreFile" onchange="restore(event)">
+</div>
+
+<div class="main">
+
+<div id="dashboard">
+<div class="page-header">
+<h2>Dashboard</h2>
+<p>Real-time payroll overview</p>
+</div>
+
+<div class="dashboard-grid">
+<div class="stat-card">
+<div class="stat-label">Total Employees</div>
+<div class="stat-value" id="totalEmp">0</div>
+<div class="stat-change">Active</div>
+</div>
+<div class="stat-card salary">
+<div class="stat-label">Monthly Payroll</div>
+<div class="stat-value" id="totalSalary">0</div>
+<div class="stat-change">Total Salary</div>
+</div>
+<div class="stat-card reports">
+<div class="stat-label">Total Reports</div>
+<div class="stat-value" id="totalReport">0</div>
+<div class="stat-change">Generated</div>
+</div>
+<div class="stat-card">
+<div class="stat-label">Net Payroll</div>
+<div class="stat-value" id="totalNetPay">0</div>
+<div class="stat-change">After deductions</div>
+</div>
+</div>
+
+<div class="charts-grid">
+<div class="chart-card">
+<h3>💼 Department Distribution</h3>
+<canvas id="deptChart"></canvas>
+</div>
+<div class="chart-card">
+<h3>💵 Net Pay Trend</h3>
+<canvas id="payrollChart"></canvas>
+</div>
+</div>
+
+<div class="payroll-section">
+<h3 style="font-size:13px;margin-bottom:12px;color:#0f172a;font-weight:700">📈 Recent Payroll (Last 3)</h3>
+<div id="dashboardPayroll" style="display:flex;flex-direction:column;gap:8px">
+<div class="empty-state"><p>No records yet</p></div>
+</div>
+</div>
+</div>
+
+<div id="departments" style="display:none">
+<div class="page-header">
+<h2>Department Management</h2>
+<p>Create and manage departments with organizational hierarchy</p>
+</div>
+
+<button onclick="openAddDepartmentModal()" class="add-btn-primary">➕ Add New Department</button>
+
+<div class="dept-container" id="deptGrid"></div>
+</div>
+
+<div id="employees" style="display:none">
+<div class="page-header">
+<h2>Employee Management</h2>
+<p>Add and manage your team members</p>
+</div>
+
+<button onclick="openAddEmployeeModal()" style="background:#0f172a;color:#ffffff;padding:10px 20px;margin-bottom:16px;border:none;border-radius:6px;cursor:pointer;font-weight:600;font-size:13px;transition:all 0.2s ease" onmouseover="this.style.background='#1e293b'" onmouseout="this.style.background='#0f172a'">➕ Add New Employee</button>
+
+<div class="card-grid" id="empGrid"></div>
+</div>
+
+<div id="payroll" style="display:none">
+<div class="page-header">
+<h2>Payroll Summary</h2>
+<p>Monthly payroll calculations and management</p>
+</div>
+
+<div class="payroll-section">
+<h3 style="font-size:14px;margin-bottom:16px;color:#0f172a;font-weight:700">➕ Add Monthly Payroll</h3>
+<div class="form-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px">
+<input type="date" id="payrollMonth" style="padding:8px 12px;border-radius:4px;border:1px solid #d1d5db">
+<input type="number" id="payrollGross" placeholder="Total Gross Pay" min="0" step="0.01" style="padding:8px 12px;border-radius:4px;border:1px solid #d1d5db">
+<input type="number" id="payrollTax" placeholder="Total Income Tax" min="0" step="0.01" style="padding:8px 12px;border-radius:4px;border:1px solid #d1d5db">
+<input type="number" id="payrollLunch" placeholder="Total Lunch Bill" min="0" step="0.01" style="padding:8px 12px;border-radius:4px;border:1px solid #d1d5db">
+<input type="number" id="payrollOther" placeholder="Other Deductions" min="0" step="0.01" style="padding:8px 12px;border-radius:4px;border:1px solid #d1d5db">
+<button onclick="addPayroll()" style="padding:8px 12px;border-radius:4px;border:none;background:#0f172a;color:#ffffff;cursor:pointer;font-weight:600;grid-column:span 2">Save Payroll</button>
+</div>
+</div>
+
+<div class="payroll-section">
+<h3 style="font-size:14px;margin-bottom:12px;color:#0f172a;font-weight:700">📊 Payroll Breakdown</h3>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:16px">
+<div style="background:#f0f9ff;padding:12px;border-radius:6px;border:1px solid #bfdbfe;text-align:center">
+<div style="font-size:12px;color:#0c4a6e;font-weight:600;margin-bottom:4px">Total Gross Pay</div>
+<div style="font-size:20px;color:#0c4a6e;font-weight:700" id="breakdownGross">0.00</div>
+</div>
+<div style="background:#fee2e2;padding:12px;border-radius:6px;border:1px solid #fecaca;text-align:center">
+<div style="font-size:12px;color:#7f1d1d;font-weight:600;margin-bottom:4px">Total Income Tax</div>
+<div style="font-size:20px;color:#7f1d1d;font-weight:700" id="breakdownTax">0.00</div>
+</div>
+<div style="background:#fef08a;padding:12px;border-radius:6px;border:1px solid #fde047;text-align:center">
+<div style="font-size:12px;color:#78350f;font-weight:600;margin-bottom:4px">Total Lunch Bill</div>
+<div style="font-size:20px;color:#78350f;font-weight:700" id="breakdownLunch">0.00</div>
+</div>
+<div style="background:#f3e8ff;padding:12px;border-radius:6px;border:1px solid #e9d5ff;text-align:center">
+<div style="font-size:12px;color:#6b21a8;font-weight:600;margin-bottom:4px">Other Deductions</div>
+<div style="font-size:20px;color:#6b21a8;font-weight:700" id="breakdownOther">0.00</div>
+</div>
+<div style="background:#dcfce7;padding:12px;border-radius:6px;border:1px solid #bbf7d0;text-align:center">
+<div style="font-size:12px;color:#15803d;font-weight:600;margin-bottom:4px">Total Net Pay</div>
+<div style="font-size:20px;color:#15803d;font-weight:700" id="breakdownNet">0.00</div>
+</div>
+</div>
+</div>
+
+<div class="payroll-section">
+<h3 style="font-size:14px;margin-bottom:12px;color:#0f172a;font-weight:700">📅 Payroll History</h3>
+<div class="payroll-history" id="payrollList"></div>
+</div>
+</div>
+
+<div id="reports" style="display:none">
+<div class="page-header">
+<h2>Payroll Reports</h2>
+<p>Upload and manage payroll reports</p>
+</div>
+<div class="form">
+<input type="file" id="fileInput" accept=".xlsx,.xls,.csv">
+<input id="reportName" placeholder="Report Name" maxlength="100">
+<input type="date" id="reportDate">
+<button onclick="uploadExcel()">Upload Report</button>
+</div>
+
+<div class="section-title">📄 Recent Reports</div>
+<div id="fileList" class="reports-grid"></div>
+</div>
+
+<div id="trash" style="display:none">
+<div class="page-header">
+<h2>Trash Bin</h2>
+<p>Manage deleted items safely</p>
+</div>
+<div class="trash-grid" id="trashList"></div>
+<button style="background:#0f172a;color:#ffffff;padding:10px 20px;margin-top:12px;border:none;border-radius:6px;cursor:pointer;font-weight:600;font-size:13px;transition:all 0.2s ease" onmouseover="this.style.background='#1e293b'" onmouseout="this.style.background='#0f172a'" onclick="emptyTrash()">Empty Trash</button>
+</div>
+
+<div id="about" style="display:none">
+<div class="page-header">
+<h2>About PaySuite</h2>
+<p>Payroll Management System Information</p>
+</div>
+
+<div class="about-container">
+<div class="about-card">
+<div class="about-header">
+<div class="logo">📊</div>
+<h2>PaySuite Payroll System</h2>
+<p>Professional Payroll Management Solution</p>
+</div>
+
+<div class="about-section">
+<div class="about-section-title">📦 Product Information</div>
+<div class="about-info-grid">
+<div class="about-info-item">
+<div class="about-info-label">Product Name</div>
+<div class="about-info-value">PaySuite Payroll System</div>
+</div>
+<div class="about-info-item">
+<div class="about-info-label">Version</div>
+<div class="about-info-value">4.2</div>
+</div>
+<div class="about-info-item">
+<div class="about-info-label">Release Date</div>
+<div class="about-info-value">April 2026</div>
+</div>
+<div class="about-info-item">
+<div class="about-info-label">Organization</div>
+<div class="about-info-value">PaySuite Fintech Limited</div>
+</div>
+</div>
+</div>
+
+<div class="about-section">
+<div class="about-section-title">👤 Developer Information</div>
+<div class="about-info-grid">
+<div class="about-info-item">
+<div class="about-info-label">Developer Name</div>
+<div class="about-info-value">Debashish Sarker</div>
+</div>
+<div class="about-info-item">
+<div class="about-info-label">Designation</div>
+<div class="about-info-value">Assistant Manager, HR & Admin</div>
+</div>
+<div class="about-info-item">
+<div class="about-info-label">Organization</div>
+<div class="about-info-value">PaySuite Fintech Limited</div>
+</div>
+<div class="about-info-item">
+<div class="about-info-label">Development Year</div>
+<div class="about-info-value">2026</div>
+</div>
+</div>
+</div>
+
+<div class="about-section">
+<div class="about-section-title">✨ Key Features</div>
+<ul class="features-list">
+<li>Employee Management & Comprehensive Database</li>
+<li>Department Hierarchy Management (Main & Sub Departments)</li>
+<li>Editable Department & Sub-Department Manager Information</li>
+<li>Automated Payroll Calculation & Processing</li>
+<li>Monthly Payroll History Tracking</li>
+<li>Professional Report Generation & Management</li>
+<li>Secure Data Backup & Restore Functionality</li>
+<li>Department Analytics Dashboard with Charts</li>
+<li>Probation Period Tracking & Management</li>
+<li>Complete Bank Details Management</li>
+<li>Emergency Contact Information Storage</li>
+<li>Trash Bin with Restore Capability</li>
+<li>Auto-Population of Department Info in Employee Forms</li>
+<li>Real-time Sub-Department Budget Tracking</li>
+<li>Dynamic Line Manager Assignment</li>
+<li>Department Employee Count Display</li>
+</ul>
+</div>
+
+<div class="about-section">
+<div class="about-section-title">🔒 Data Privacy & Security</div>
+<div class="privacy-box">
+<strong>Data Storage:</strong> All employee and payroll data is stored securely in your browser's local storage. No data is transmitted to external servers or cloud services. Your organization maintains complete control over sensitive information.<br><br>
+<strong>Backup Recommendations:</strong> Regular backups are recommended to prevent data loss. Use the Backup feature to export your data periodically.<br><br>
+<strong>Browser Compatibility:</strong> Works with modern browsers supporting HTML5 LocalStorage (Chrome, Firefox, Safari, Edge).
+</div>
+</div>
+
+<div class="about-section">
+<div class="about-section-title">📋 System Requirements</div>
+<div class="about-section-content">
+<strong>Minimum Requirements:</strong>
+<ul style="list-style:none;padding:0;margin-top:8px">
+<li>✓ Modern web browser with JavaScript enabled</li>
+<li>✓ HTML5 and LocalStorage support</li>
+<li>✓ Internet connection for library resources (Chart.js, XLSX)</li>
+<li>✓ Minimum 2GB RAM</li>
+<li>✓ 50MB free storage space</li>
+</ul>
+</div>
+</div>
+
+<div class="about-section">
+<div class="about-section-title">📞 Support Information</div>
+<div class="about-section-content">
+For technical support, feature requests, or issues, please contact:<br><br>
+<strong>Developer:</strong> Debashish Sarker<br>
+<strong>Organization:</strong> PaySuite Fintech Limited<br>
+<strong>Department:</strong> HR & Admin<br><br>
+Version 4.2 - © 2026 PaySuite Fintech Limited. All rights reserved.
+</div>
+</div>
+</div>
+</div>
+</div>
+
+</div>
+
+<div class="modal" id="empModal">
+<div class="modal-content" id="empDetails"></div>
+</div>
+
+<div class="modal" id="addEmpModal">
+<div class="modal-content" style="max-width:700px;">
+<div class="modal-actions">
+<button onclick="closeAddEmployeeModal()">✕ Close</button>
+</div>
+<h2 style="font-size:18px;font-weight:700;color:#0f172a;margin-bottom:20px">Add New Employee</h2>
+<div class="edit-form-grid" id="addEmpFormContainer"></div>
+</div>
+</div>
+
+<div class="modal" id="addDeptModal">
+<div class="modal-content" style="max-width:700px;">
+<div class="modal-actions">
+<button onclick="closeAddDepartmentModal()">✕ Close</button>
+</div>
+<h2 style="font-size:18px;font-weight:700;color:#0f172a;margin-bottom:20px">Add New Department</h2>
+<div class="edit-form-grid" id="addDeptFormContainer"></div>
+</div>
+</div>
+
+<div class="modal" id="editDeptModal">
+<div class="modal-content" style="max-width:700px;">
+<div class="modal-actions">
+<button onclick="closeEditDepartmentModal()">✕ Close</button>
+</div>
+<h2 style="font-size:18px;font-weight:700;color:#0f172a;margin-bottom:20px">Edit Department Information</h2>
+<div class="edit-form-grid" id="editDeptFormContainer"></div>
+</div>
+</div>
+
+<div class="modal" id="editSubDeptModal">
+<div class="modal-content" style="max-width:700px;">
+<div class="modal-actions">
+<button onclick="closeEditSubDepartmentModal()">✕ Close</button>
+</div>
+<h2 style="font-size:18px;font-weight:700;color:#0f172a;margin-bottom:20px">Edit Sub-Department Information</h2>
+<div class="edit-form-grid" id="editSubDeptFormContainer"></div>
+</div>
+</div>
+
+<div class="modal" id="reportModal">
+<div class="modal-content">
+<div class="modal-actions">
+<button onclick="printReport()">🖨️ Print</button>
+<button onclick="closeReport()">✕ Close</button>
+</div>
+<div class="report-content-wrapper">
+<div id="reportContent"></div>
+</div>
+</div>
+</div>
+
+<script>
+let employees=JSON.parse(localStorage.getItem('emp'))||[];
+let reports=JSON.parse(localStorage.getItem('rep'))||[];
+let payrolls=JSON.parse(localStorage.getItem('payroll'))||[];
+let trash=JSON.parse(localStorage.getItem('trash'))||[];
+let departments=JSON.parse(localStorage.getItem('departments'))||[];
+let currentTab='dashboard';
+let deptChart=null;
+let payrollChart=null;
+let editingEmpId=null;
+let editingPhotoData=null;
+let editingDeptId=null;
+let editingSubDeptId=null;
+
+function show(id){
+['dashboard','departments','employees','payroll','reports','trash','about'].forEach(x=>{
+document.getElementById(x).style.display='none';
+});
+document.querySelectorAll('.sidebar button').forEach(b=>b.classList.remove('active'));
+event.target.classList.add('active');
+document.getElementById(id).style.display='block';
+currentTab=id;
+if(id==='dashboard'){
+setTimeout(()=>{renderDashboardCharts();},100);
+}
+render();
+}
+
+function escapeHtml(text){
+const map={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'};
+return String(text).replace(/[&<>"']/g,m=>map[m]);
+}
+
+function calculateTenure(joinDate){
+if(!joinDate) return '-';
+let join=new Date(joinDate);
+let now=new Date();
+let diff=now-join;
+let days=Math.floor(diff/(24*60*60*1000));
+let years=Math.floor(days/365);
+let months=Math.floor((days%365)/30);
+let remainingDays=days%30;
+
+if(years>0&&months>0&&remainingDays>0) return years+'y '+months+'m '+remainingDays+'d';
+if(years>0&&months>0) return years+'y '+months+'m';
+if(years>0&&remainingDays>0) return years+'y '+remainingDays+'d';
+if(months>0&&remainingDays>0) return months+'m '+remainingDays+'d';
+if(years>0) return years+' year'+(years>1?'s':'');
+if(months>0) return months+' month'+(months>1?'s':'');
+if(days>0) return days+' day'+(days>1?'s':'');
+return 'Recently joined';
+}
+
+function isProbation(joinDate,probationDays){
+if(!joinDate||!probationDays||probationDays<=0) return false;
+let join=new Date(joinDate);
+let now=new Date();
+let diff=now-join;
+let daysPassed=Math.floor(diff/(24*60*60*1000));
+return daysPassed<probationDays;
+}
+
+function getRemainingProbationDays(joinDate,probationDays){
+if(!joinDate||!probationDays||probationDays<=0) return 0;
+let join=new Date(joinDate);
+let now=new Date();
+let diff=now-join;
+let daysPassed=Math.floor(diff/(24*60*60*1000));
+let remaining=probationDays-daysPassed;
+return Math.max(0,remaining);
+}
+
+function openAddDepartmentModal(){
+let html=`
+<input id="addDeptMainName" placeholder="Main Department Name" maxlength="100">
+<input id="addDeptHeadName" placeholder="Head of Department Name" maxlength="100">
+<input id="addDeptHeadDesignation" placeholder="Head of Department Designation" maxlength="100">
+<input id="addDeptHeadEmail" placeholder="Head Email" type="email" maxlength="100">
+<input id="addDeptHeadPhone" placeholder="Head Phone" maxlength="20">
+`;
+
+document.getElementById('addDeptFormContainer').innerHTML=html;
+document.getElementById('addDeptModal').style.display='flex';
+
+let button=document.createElement('button');
+button.textContent='Add Department';
+button.style.cssText='grid-column:span 2;padding:10px 16px;background:#0f172a;color:#ffffff;border:none;border-radius:4px;cursor:pointer;font-weight:600;font-size:13px;margin-top:12px;transition:all 0.2s ease';
+button.onmouseover=()=>button.style.background='#1e293b';
+button.onmouseout=()=>button.style.background='#0f172a';
+button.onclick=addDepartmentFromModal;
+document.getElementById('addDeptFormContainer').appendChild(button);
+}
+
+function addDepartmentFromModal(){
+let name=document.getElementById('addDeptMainName').value.trim();
+if(!name) return alert('Department name is required');
+
+if(departments.find(d=>d.name===name)) return alert('Department with this name already exists');
+
+departments.push({
+id:Date.now(),
+name:escapeHtml(name),
+headName:escapeHtml(document.getElementById('addDeptHeadName').value.trim()),
+headDesignation:escapeHtml(document.getElementById('addDeptHeadDesignation').value.trim()),
+headEmail:escapeHtml(document.getElementById('addDeptHeadEmail').value.trim()),
+headPhone:escapeHtml(document.getElementById('addDeptHeadPhone').value.trim()),
+subDepartments:[]
+});
+
+saveAll();
+closeAddDepartmentModal();
+render();
+alert('Department added successfully');
+}
+
+function closeAddDepartmentModal(){
+document.getElementById('addDeptModal').style.display='none';
+}
+
+function openEditDepartmentModal(deptId){
+let dept=departments.find(d=>d.id===deptId);
+if(!dept) return alert('Department not found');
+
+editingDeptId=deptId;
+
+let html=`
+<input id="editDeptName" value="${dept.name}" placeholder="Department Name" maxlength="100" readonly>
+<input id="editDeptHeadName" value="${dept.headName}" placeholder="Head of Department Name" maxlength="100">
+<input id="editDeptHeadDesignation" value="${dept.headDesignation}" placeholder="Head of Department Designation" maxlength="100">
+<input id="editDeptHeadEmail" value="${dept.headEmail}" placeholder="Head Email" type="email" maxlength="100">
+<input id="editDeptHeadPhone" value="${dept.headPhone}" placeholder="Head Phone" maxlength="20">
+`;
+
+document.getElementById('editDeptFormContainer').innerHTML=html;
+document.getElementById('editDeptModal').style.display='flex';
+
+let button=document.createElement('button');
+button.textContent='Save Changes';
+button.style.cssText='grid-column:span 2;padding:10px 16px;background:#0f172a;color:#ffffff;border:none;border-radius:4px;cursor:pointer;font-weight:600;font-size:13px;margin-top:12px;transition:all 0.2s ease';
+button.onmouseover=()=>button.style.background='#1e293b';
+button.onmouseout=()=>button.style.background='#0f172a';
+button.onclick=saveEditedDepartment;
+document.getElementById('editDeptFormContainer').appendChild(button);
+}
+
+function saveEditedDepartment(){
+if(!editingDeptId) return alert('Invalid edit session');
+let dept=departments.find(d=>d.id===editingDeptId);
+if(!dept) return alert('Department not found');
+
+dept.headName=escapeHtml(document.getElementById('editDeptHeadName').value.trim());
+dept.headDesignation=escapeHtml(document.getElementById('editDeptHeadDesignation').value.trim());
+dept.headEmail=escapeHtml(document.getElementById('editDeptHeadEmail').value.trim());
+dept.headPhone=escapeHtml(document.getElementById('editDeptHeadPhone').value.trim());
+
+editingDeptId=null;
+saveAll();
+closeEditDepartmentModal();
+alert('Department updated successfully');
+}
+
+function closeEditDepartmentModal(){
+document.getElementById('editDeptModal').style.display='none';
+}
+
+function openEditSubDepartmentModal(deptId,subDeptIdx){
+let dept=departments.find(d=>d.id===deptId);
+if(!dept||!dept.subDepartments||!dept.subDepartments[subDeptIdx]) return alert('Sub-Department not found');
+
+let subDept=dept.subDepartments[subDeptIdx];
+editingDeptId=deptId;
+editingSubDeptId=subDeptIdx;
+
+let html=`
+<input id="editSubDeptName" value="${subDept.name}" placeholder="Sub-Department Name" maxlength="100" readonly>
+<input id="editSubDeptHeadName" value="${subDept.headName}" placeholder="Head Name" maxlength="100">
+<input id="editSubDeptHeadDesignation" value="${subDept.headDesignation}" placeholder="Head Designation" maxlength="100">
+<input id="editSubDeptHeadEmail" value="${subDept.headEmail}" placeholder="Head Email" type="email" maxlength="100">
+<input id="editSubDeptHeadPhone" value="${subDept.headPhone}" placeholder="Head Phone" maxlength="20">
+`;
+
+document.getElementById('editSubDeptFormContainer').innerHTML=html;
+document.getElementById('editSubDeptModal').style.display='flex';
+
+let button=document.createElement('button');
+button.textContent='Save Changes';
+button.style.cssText='grid-column:span 2;padding:10px 16px;background:#0f172a;color:#ffffff;border:none;border-radius:4px;cursor:pointer;font-weight:600;font-size:13px;margin-top:12px;transition:all 0.2s ease';
+button.onmouseover=()=>button.style.background='#1e293b';
+button.onmouseout=()=>button.style.background='#0f172a';
+button.onclick=saveEditedSubDepartment;
+document.getElementById('editSubDeptFormContainer').appendChild(button);
+}
+
+function saveEditedSubDepartment(){
+if(!editingDeptId||editingSubDeptId===null) return alert('Invalid edit session');
+let dept=departments.find(d=>d.id===editingDeptId);
+if(!dept||!dept.subDepartments||!dept.subDepartments[editingSubDeptId]) return alert('Sub-Department not found');
+
+let subDept=dept.subDepartments[editingSubDeptId];
+subDept.headName=escapeHtml(document.getElementById('editSubDeptHeadName').value.trim());
+subDept.headDesignation=escapeHtml(document.getElementById('editSubDeptHeadDesignation').value.trim());
+subDept.headEmail=escapeHtml(document.getElementById('editSubDeptHeadEmail').value.trim());
+subDept.headPhone=escapeHtml(document.getElementById('editSubDeptHeadPhone').value.trim());
+
+editingDeptId=null;
+editingSubDeptId=null;
+saveAll();
+closeEditSubDepartmentModal();
+alert('Sub-Department updated successfully');
+}
+
+function closeEditSubDepartmentModal(){
+document.getElementById('editSubDeptModal').style.display='none';
+}
+
+function addSubDepartment(deptId){
+let dept=departments.find(d=>d.id===deptId);
+if(!dept) return alert('Department not found');
+
+let subDeptName=prompt('Enter Sub-Department Name:');
+if(!subDeptName||!subDeptName.trim()) return;
+
+let subDeptHeadName=prompt('Enter Sub-Department Head Name:');
+if(!subDeptHeadName) return;
+
+let subDeptHeadDesignation=prompt('Enter Sub-Department Head Designation:');
+if(!subDeptHeadDesignation) return;
+
+let subDeptHeadEmail=prompt('Enter Sub-Department Head Email:');
+let subDeptHeadPhone=prompt('Enter Sub-Department Head Phone:');
+
+dept.subDepartments=dept.subDepartments||[];
+dept.subDepartments.push({
+id:Date.now(),
+name:escapeHtml(subDeptName.trim()),
+headName:escapeHtml(subDeptHeadName.trim()),
+headDesignation:escapeHtml(subDeptHeadDesignation.trim()),
+headEmail:escapeHtml(subDeptHeadEmail||''),
+headPhone:escapeHtml(subDeptHeadPhone||'')
+});
+saveAll();
+render();
+alert('Sub-Department added successfully');
+}
+
+function deleteSubDepartment(deptId,idx){
+let dept=departments.find(d=>d.id===deptId);
+if(!dept) return;
+if(confirm('Delete this sub-department?')){
+dept.subDepartments.splice(idx,1);
+saveAll();
+render();
+}
+}
+
+function deleteDept(deptId){
+if(confirm('Delete this department and all sub-departments?')){
+let item=departments.find(d=>d.id===deptId);
+if(item){
+trash.push({type:'department',data:item});
+departments=departments.filter(d=>d.id!==deptId);
+saveAll();
+}
+}
+}
+
+function openAddEmployeeModal(){
+let deptOptions='<option value="">-- Select Department --</option>';
+departments.forEach(d=>{
+deptOptions+=`<option value="${d.name}">${d.name}</option>`;
+});
+
+let html=`
+<input id="addEmpName" placeholder="Full Name" maxlength="100">
+<input id="addEmpId" placeholder="Employee ID" maxlength="50">
+<input id="addDesignation" placeholder="Designation" maxlength="100">
+<select id="addDept" onchange="updateSubDeptOptions()" class="edit-form-grid">
+${deptOptions}
+</select>
+<select id="addSubDept" class="edit-form-grid">
+<option value="">-- Select Sub-Department --</option>
+</select>
+<input id="addJoin" type="date" placeholder="Join Date">
+<input id="addDob" type="date" placeholder="Date of Birth">
+<input id="addWorkEmail" placeholder="Work Email" type="email" maxlength="100">
+<input id="addWorkPhone" placeholder="Work Phone" maxlength="20">
+<input id="addPersonalPhone" placeholder="Personal Phone" maxlength="20">
+<input id="addSalary" type="number" placeholder="Monthly Salary (BDT)" min="0">
+<input id="addProbationPeriod" placeholder="Probation Period (days)" type="number" min="0">
+<input id="addWorkStation" placeholder="Work Station" maxlength="100">
+<input id="addLineManager" placeholder="Line Manager Name" maxlength="100" readonly>
+<input id="addLineManagerDesignation" placeholder="Line Manager Designation" maxlength="100" readonly>
+<input id="addLineManagerEmail" placeholder="Line Manager Email" type="email" maxlength="100" readonly>
+<input id="addLineManagerPhone" placeholder="Line Manager Phone" maxlength="20" readonly>
+<input id="addBankName" placeholder="Bank Name" maxlength="100">
+<input id="addBankAccountName" placeholder="Bank Account Name" maxlength="100">
+<input id="addBankAccountNumber" placeholder="Account Number" maxlength="50">
+<input id="addBankRoutingNumber" placeholder="Routing Number" maxlength="50">
+<input id="addBankBranch" placeholder="Bank Branch" maxlength="100">
+<input id="addPresentAddress" placeholder="Present Address" maxlength="200">
+<input id="addNidNumber" placeholder="NID Number" maxlength="50">
+<input id="addPassportNumber" placeholder="Passport Number" maxlength="50">
+<input id="addEmergencyContactName" placeholder="Emergency Contact Name" maxlength="100">
+<input id="addEmergencyContactPhone" placeholder="Emergency Contact Phone" maxlength="20">
+<input id="addEmergencyContactRelation" placeholder="Relation to Employee" maxlength="50">
+<input id="addPhoto" type="file" accept="image/*" style="grid-column: span 2;">
+`;
+
+document.getElementById('addEmpFormContainer').innerHTML=html;
+document.getElementById('addEmpModal').style.display='flex';
+
+let photoPreview=document.createElement('div');
+photoPreview.style.cssText='grid-column:span 2;text-align:center;margin-bottom:12px';
+photoPreview.innerHTML='<div id="photoPreviewDiv" style="width:80px;height:80px;background:#f3f4f6;border-radius:6px;display:flex;align-items:center;justify-content:center;margin:0 auto 8px;color:#9ca3af">No photo</div>';
+document.getElementById('addEmpFormContainer').insertBefore(photoPreview,document.getElementById('addEmpFormContainer').firstChild);
+
+document.getElementById('addPhoto').onchange=function(e){
+let file=e.target.files[0];
+if(file&&file.type.startsWith('image/')){
+let reader=new FileReader();
+reader.onload=ev=>{
+let preview=document.getElementById('photoPreviewDiv');
+preview.innerHTML=`<img src="${ev.target.result}" style="width:100%;height:100%;border-radius:6px;object-fit:cover;">`;
+};
+reader.readAsDataURL(file);
+}
+};
+
+document.getElementById('addDept').onchange=updateSubDeptOptions;
+
+let button=document.createElement('button');
+button.textContent='Save Employee';
+button.style.cssText='grid-column:span 2;padding:10px 16px;background:#0f172a;color:#ffffff;border:none;border-radius:4px;cursor:pointer;font-weight:600;font-size:13px;margin-top:12px;transition:all 0.2s ease';
+button.onmouseover=()=>button.style.background='#1e293b';
+button.onmouseout=()=>button.style.background='#0f172a';
+button.onclick=addEmployeeFromModal;
+document.getElementById('addEmpFormContainer').appendChild(button);
+}
+
+function updateSubDeptOptions(){
+let deptName=document.getElementById('addDept').value;
+let subDeptSelect=document.getElementById('addSubDept');
+let dept=departments.find(d=>d.name===deptName);
+
+// Auto-populate line manager info from main department
+if(dept){
+document.getElementById('addLineManager').value=dept.headName||'';
+document.getElementById('addLineManagerDesignation').value=dept.headDesignation||'';
+document.getElementById('addLineManagerEmail').value=dept.headEmail||'';
+document.getElementById('addLineManagerPhone').value=dept.headPhone||'';
+
+// Update sub-departments
+if(dept.subDepartments&&dept.subDepartments.length>0){
+subDeptSelect.innerHTML='<option value="">-- Select Sub-Department --</option>';
+dept.subDepartments.forEach(sub=>{
+subDeptSelect.innerHTML+=`<option value="${sub.id}" data-head-name="${sub.headName}" data-head-designation="${sub.headDesignation}" data-head-email="${sub.headEmail}" data-head-phone="${sub.headPhone}">${sub.name}</option>`;
+});
+}else{
+subDeptSelect.innerHTML='<option value="">-- No Sub-Departments --</option>';
+}
+}else{
+subDeptSelect.innerHTML='<option value="">-- Select Sub-Department --</option>';
+document.getElementById('addLineManager').value='';
+document.getElementById('addLineManagerDesignation').value='';
+document.getElementById('addLineManagerEmail').value='';
+document.getElementById('addLineManagerPhone').value='';
+}
+}
+
+document.addEventListener('change',function(e){
+if(e.target.id==='addSubDept'&&e.target.value){
+let selectedOption=e.target.options[e.target.selectedIndex];
+document.getElementById('addLineManager').value=selectedOption.dataset.headName||'';
+document.getElementById('addLineManagerDesignation').value=selectedOption.dataset.headDesignation||'';
+document.getElementById('addLineManagerEmail').value=selectedOption.dataset.headEmail||'';
+document.getElementById('addLineManagerPhone').value=selectedOption.dataset.headPhone||'';
+}
+});
+
+function addEmployeeFromModal(){
+let name=document.getElementById('addEmpName').value.trim();
+let id=document.getElementById('addEmpId').value.trim();
+let joinDate=document.getElementById('addJoin').value;
+let dob=document.getElementById('addDob').value;
+
+if(!name||!id) return alert('Name and ID are required');
+if(!joinDate) return alert('Join Date is required');
+if(!dob) return alert('Date of Birth is required');
+
+if(employees.find(e=>e.id===id)) return alert('Employee with this ID already exists');
+
+let file=document.getElementById('addPhoto').files[0];
+if(file){
+if(!file.type.startsWith('image/')) return alert('Please select an image file');
+if(file.size>5000000) return alert('File size exceeds 5MB');
+let r=new FileReader();
+r.onload=e=>saveEmpFromModal(name,id,e.target.result);
+r.readAsDataURL(file);
+}else saveEmpFromModal(name,id,'');
+}
+
+function saveEmpFromModal(name,id,photo){
+let subDeptId=document.getElementById('addSubDept').value;
+employees.push({
+idKey:Date.now(),
+name:escapeHtml(name),
+id:escapeHtml(id),
+designation:escapeHtml(document.getElementById('addDesignation').value.trim()),
+dept:escapeHtml(document.getElementById('addDept').value.trim()),
+subDeptId:subDeptId?subDeptId:'',
+join:document.getElementById('addJoin').value,
+dob:document.getElementById('addDob').value,
+work_email:escapeHtml(document.getElementById('addWorkEmail').value.trim()),
+work_phone:escapeHtml(document.getElementById('addWorkPhone').value.trim()),
+personal_phone:escapeHtml(document.getElementById('addPersonalPhone').value.trim()),
+salary:Math.max(0,Number(document.getElementById('addSalary').value||0)),
+probation_period:Math.max(0,Number(document.getElementById('addProbationPeriod').value||0)),
+work_station:escapeHtml(document.getElementById('addWorkStation').value.trim()),
+line_manager:escapeHtml(document.getElementById('addLineManager').value.trim()),
+line_manager_designation:escapeHtml(document.getElementById('addLineManagerDesignation').value.trim()),
+line_manager_email:escapeHtml(document.getElementById('addLineManagerEmail').value.trim()),
+line_manager_phone:escapeHtml(document.getElementById('addLineManagerPhone').value.trim()),
+bank_name:escapeHtml(document.getElementById('addBankName').value.trim()),
+bank_account_name:escapeHtml(document.getElementById('addBankAccountName').value.trim()),
+bank_account_number:escapeHtml(document.getElementById('addBankAccountNumber').value.trim()),
+bank_routing_number:escapeHtml(document.getElementById('addBankRoutingNumber').value.trim()),
+bank_branch:escapeHtml(document.getElementById('addBankBranch').value.trim()),
+present_address:escapeHtml(document.getElementById('addPresentAddress').value.trim()),
+nid_number:escapeHtml(document.getElementById('addNidNumber').value.trim()),
+passport_number:escapeHtml(document.getElementById('addPassportNumber').value.trim()),
+emergency_contact_name:escapeHtml(document.getElementById('addEmergencyContactName').value.trim()),
+emergency_contact_phone:escapeHtml(document.getElementById('addEmergencyContactPhone').value.trim()),
+emergency_contact_relation:escapeHtml(document.getElementById('addEmergencyContactRelation').value.trim()),
+photo
+});
+localStorage.setItem('emp',JSON.stringify(employees));
+closeAddEmployeeModal();
+render();
+alert('Employee added successfully');
+}
+
+function closeAddEmployeeModal(){
+document.getElementById('addEmpModal').style.display='none';
+}
+
+function deleteEmp(idKey){
+if(confirm('Delete this employee?')){
+let item=employees.find(e=>e.idKey===idKey);
+if(item){
+trash.push({type:'emp',data:item});
+employees=employees.filter(e=>e.idKey!==idKey);
+saveAll();
+}
+}
+}
+
+function deleteReport(id){
+let idx=reports.findIndex(r=>String(r.id)===String(id));
+if(idx===-1) return alert('Report not found');
+if(confirm('Delete this report?')){
+let item=reports[idx];
+trash.push({type:'report',data:item});
+reports.splice(idx,1);
+saveAll();
+}
+}
+
+function addPayroll(){
+let month=payrollMonth.value,gross=Number(payrollGross.value||0),tax=Number(payrollTax.value||0),lunch=Number(payrollLunch.value||0),other=Number(payrollOther.value||0);
+if(!month||gross<=0) return alert('Month and Gross Pay are required');
+let net=gross-tax-lunch-other;
+payrolls.push({id:Date.now().toString(),month,gross,tax,lunch,other,net});
+saveAll();
+payrollMonth.value='';
+payrollGross.value='';
+payrollTax.value='';
+payrollLunch.value='';
+payrollOther.value='';
+alert('Payroll saved successfully');
+}
+
+function deletePayroll(id){
+if(confirm('Delete this payroll record?')){
+let item=payrolls.find(p=>String(p.id)===String(id));
+if(item){
+trash.push({type:'payroll',data:item});
+payrolls=payrolls.filter(p=>String(p.id)!==String(id));
+saveAll();
+}
+}
+}
+
+function saveAll(){
+localStorage.setItem('emp',JSON.stringify(employees));
+localStorage.setItem('rep',JSON.stringify(reports));
+localStorage.setItem('payroll',JSON.stringify(payrolls));
+localStorage.setItem('trash',JSON.stringify(trash));
+localStorage.setItem('departments',JSON.stringify(departments));
+render();
+}
+
+function formatCurrency(num){
+return Number(num||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+
+function formatDate(dateStr){
+if(!dateStr) return '-';
+return new Date(dateStr).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+}
+
+function formatMonth(monthStr){
+if(!monthStr) return '-';
+let [year,month]=monthStr.split('-');
+return new Date(year,month-1).toLocaleDateString('en-US',{month:'long',year:'numeric'});
+}
+
+function render(){
+totalEmp.innerText=employees.length;
+totalReport.innerText=reports.length;
+let totalSal=employees.reduce((s,e)=>s+e.salary,0);
+totalSalary.innerText=formatCurrency(totalSal);
+
+let totalGross=payrolls.reduce((s,p)=>s+p.gross,0);
+let totalTax=payrolls.reduce((s,p)=>s+p.tax,0);
+let totalLunch=payrolls.reduce((s,p)=>s+p.lunch,0);
+let totalOther=payrolls.reduce((s,p)=>s+(p.other||0),0);
+let totalNet=totalGross-totalTax-totalLunch-totalOther;
+totalNetPay.innerText=formatCurrency(totalNet);
+
+breakdownGross.innerText=formatCurrency(totalGross);
+breakdownTax.innerText=formatCurrency(totalTax);
+breakdownLunch.innerText=formatCurrency(totalLunch);
+breakdownOther.innerText=formatCurrency(totalOther);
+breakdownNet.innerText=formatCurrency(totalNet);
+
+// Render Departments with Sub-Departments
+let deptGrid=document.getElementById('deptGrid');
+if(deptGrid){
+deptGrid.innerHTML='';
+if(departments.length===0){
+deptGrid.innerHTML='<div style="grid-column:1/-1"><div class="empty-state"><p>No departments created yet</p></div></div>';
+}else{
+departments.forEach(dept=>{
+let mainDeptEmpCount=employees.filter(e=>e.dept===dept.name&&!e.subDeptId).length;
+let mainDeptBudget=employees.filter(e=>e.dept===dept.name&&!e.subDeptId).reduce((sum,e)=>sum+(e.salary||0),0);
+
+let subDeptsHtml='';
+if(dept.subDepartments&&dept.subDepartments.length>0){
+subDeptsHtml+=`<div class="dept-sub-depts"><div class="dept-sub-depts-title">    Sub-Departments (${dept.subDepartments.length})</div>`;
+dept.subDepartments.forEach((sub,idx)=>{
+let subEmpCount=employees.filter(e=>e.subDeptId===String(sub.id)).length;
+let subBudget=employees.filter(e=>e.subDeptId===String(sub.id)).reduce((sum,e)=>sum+(e.salary||0),0);
+subDeptsHtml+=`
+<div class="dept-sub-dept-item">
+<span class="dept-sub-dept-name">${escapeHtml(sub.name)} (${subEmpCount})</span>
+<span class="dept-sub-dept-budget">${formatCurrency(subBudget)}</span>
+<div class="dept-sub-dept-actions">
+<button class="dept-sub-dept-edit" onclick="openEditSubDepartmentModal(${dept.id},${idx})">✏️</button>
+<button class="dept-sub-dept-delete" onclick="deleteSubDepartment(${dept.id},${idx})">🗑️</button>
+</div>
+</div>`;
+});
+subDeptsHtml+='</div>';
+}
+
+let totalDeptBudget=mainDeptBudget;
+if(dept.subDepartments){
+dept.subDepartments.forEach(sub=>{
+totalDeptBudget+=employees.filter(e=>e.subDeptId===String(sub.id)).reduce((sum,e)=>sum+(e.salary||0),0);
+});
+}
+
+deptGrid.innerHTML+=`
+<div class="dept-card">
+<div class="dept-card-header">
+<div class="dept-card-title">
+<div class="dept-card-title-icon">📁</div>
+<div>${escapeHtml(dept.name)}</div>
+</div>
+</div>
+<div class="dept-card-info-grid">
+<div class="dept-card-info-item">
+<div class="dept-card-info-icon">👤</div>
+<div class="dept-card-info-content">
+<div class="dept-card-info-label">Head</div>
+<div class="dept-card-info-value">${escapeHtml(dept.headName||'N/A')}</div>
+</div>
+</div>
+<div class="dept-card-info-item">
+<div class="dept-card-info-icon">💼</div>
+<div class="dept-card-info-content">
+<div class="dept-card-info-label">Designation</div>
+<div class="dept-card-info-value">${escapeHtml(dept.headDesignation||'N/A')}</div>
+</div>
+</div>
+<div class="dept-card-info-item">
+<div class="dept-card-info-icon">✉️</div>
+<div class="dept-card-info-content">
+<div class="dept-card-info-label">Email</div>
+<div class="dept-card-info-value" style="font-size:11px">${escapeHtml(dept.headEmail||'N/A')}</div>
+</div>
+</div>
+<div class="dept-card-info-item">
+<div class="dept-card-info-icon">📞</div>
+<div class="dept-card-info-content">
+<div class="dept-card-info-label">Phone</div>
+<div class="dept-card-info-value">${escapeHtml(dept.headPhone||'N/A')}</div>
+</div>
+</div>
+</div>
+<div class="dept-card-stats">
+<div class="dept-stat-item">
+<div class="dept-stat-label">Employees</div>
+<div class="dept-stat-value">${mainDeptEmpCount + (dept.subDepartments?dept.subDepartments.reduce((sum,sub)=>sum+employees.filter(e=>e.subDeptId===String(sub.id)).length,0):0)}</div>
+</div>
+<div class="dept-stat-item">
+<div class="dept-stat-label">Total Budget</div>
+<div class="dept-stat-value">${formatCurrency(totalDeptBudget)}</div>
+</div>
+</div>
+${subDeptsHtml}
+<div class="dept-card-buttons">
+<button onclick="addSubDepartment(${dept.id})">➕ Sub-Dept</button>
+<button onclick="openEditDepartmentModal(${dept.id})">✏️ Edit</button>
+<button onclick="deleteDept(${dept.id})">🗑️ Delete</button>
+</div>
+</div>`;
+});
+}
+}
+
+empGrid.innerHTML='';
+if(employees.length===0){
+empGrid.innerHTML='<div style="grid-column:1/-1"><div class="empty-state"><p>No employees added yet</p></div></div>';
+}
+employees.forEach(e=>{
+let photoHtml=e.photo?`<img src="${e.photo}" alt="${escapeHtml(e.name)}">`:'<img src="" alt="No photo" style="display:none">';
+let isProbationStatus=isProbation(e.join,e.probation_period);
+let probationClass=isProbationStatus?'probation':'active';
+let statusText=isProbationStatus?`🔴 Probation (${getRemainingProbationDays(e.join,e.probation_period)} days)`:' ✓ Active';
+let tenure=calculateTenure(e.join);
+
+empGrid.innerHTML+=`
+<div class="emp-card">
+${photoHtml}
+<b>${e.id}</b>
+<p>${e.name}</p>
+<div class="emp-tenure">⏱️ ${tenure}</div>
+<div class="emp-probation ${probationClass}">${statusText}</div>
+<div class="emp-card-buttons">
+<button onclick="viewEmp(${e.idKey})">View</button>
+<button onclick="deleteEmp(${e.idKey})">Delete</button>
+</div>
+</div>`;
+});
+
+fileList.innerHTML='';
+if(reports.length===0){
+fileList.innerHTML='<div class="empty-state"><p>No reports uploaded yet</p></div>';
+}else{
+reports.sort((a,b)=>new Date(b.date)-new Date(a.date));
+reports.forEach(r=>{
+fileList.innerHTML+=`
+<div class="report-card">
+<div class="report-card-header">
+<div class="report-card-icon">📄</div>
+<div class="report-card-title">
+<div class="report-card-name">${escapeHtml(r.name)}</div>
+<div class="report-card-date">${formatDate(r.date)}</div>
+</div>
+</div>
+<div class="report-card-footer">
+<button onclick="viewReport('${r.id}')">View</button>
+<button onclick="deleteReport('${r.id}')">Delete</button>
+</div>
+</div>`;
+});
+}
+
+payrollList.innerHTML='';
+if(payrolls.length===0){
+payrollList.innerHTML='<div class="empty-state"><p>No payroll records yet</p></div>';
+}else{
+let sorted=[...payrolls].sort((a,b)=>new Date(b.month)-new Date(a.month));
+sorted.forEach(p=>{
+payrollList.innerHTML+=`
+<div class="payroll-item">
+<div class="payroll-month">${formatMonth(p.month)}</div>
+<div class="payroll-amount gross">${formatCurrency(p.gross)}</div>
+<div class="payroll-amount tax">-${formatCurrency(p.tax)}</div>
+<div class="payroll-amount lunch">-${formatCurrency(p.lunch)}</div>
+<div class="payroll-amount other">-${formatCurrency(p.other||0)}</div>
+<div class="payroll-amount net">${formatCurrency(p.net)}</div>
+<div class="payroll-actions">
+<button onclick="deletePayroll('${p.id}')">Delete</button>
+</div>
+</div>`;
+});
+}
+
+let dashboardPayroll=document.getElementById('dashboardPayroll');
+if(dashboardPayroll){
+dashboardPayroll.innerHTML='';
+if(payrolls.length===0){
+dashboardPayroll.innerHTML='<div class="empty-state"><p>No payroll records yet</p></div>';
+}else{
+let sorted=[...payrolls].sort((a,b)=>new Date(b.month)-new Date(a.month)).slice(0,3);
+sorted.forEach(p=>{
+dashboardPayroll.innerHTML+=`
+<div style="background:#f8fafc;padding:10px 12px;border-radius:6px;border:1px solid #e2e8f0;display:grid;grid-template-columns:auto 1fr auto auto auto auto;gap:10px;align-items:center;font-size:12px">
+<div style="font-weight:600;color:#0f172a;min-width:80px">${formatMonth(p.month)}</div>
+<div></div>
+<div style="text-align:right"><span style="color:#3b82f6;font-weight:600">${formatCurrency(p.gross)}</span></div>
+<div style="text-align:right"><span style="color:#ef4444;font-weight:600">${formatCurrency(p.tax)}</span></div>
+<div style="text-align:right"><span style="color:#8b5cf6;font-weight:600">${formatCurrency(p.other||0)}</span></div>
+<div style="text-align:right;color:#10b981;font-weight:700">${formatCurrency(p.net)}</div>
+</div>`;
+});
+}
+}
+
+trashList.innerHTML='';
+if(trash.length===0){
+trashList.innerHTML='<div class="empty-state"><p>Trash is empty</p></div>';
+}else{
+trash.forEach((t,i)=>{
+let label=t.data?.name||t.data?.month||t.data?.id||'Unknown Item';
+let typeLabel='Unknown';
+if(t.type==='emp') typeLabel='Employee';
+else if(t.type==='report') typeLabel='Report';
+else if(t.type==='payroll') typeLabel='Payroll Record';
+else if(t.type==='department') typeLabel='Department';
+trashList.innerHTML+=`
+<div class="trash-item">
+<div class="trash-item-info">
+<div class="trash-item-name">${escapeHtml(label)}</div>
+<div class="trash-item-type">${typeLabel}</div>
+</div>
+<div class="trash-item-actions">
+<button onclick="restoreItem(${i})">Restore</button>
+<button onclick="finalDelete(${i})">Delete</button>
+</div>
+</div>`;
+});
+}
+}
+
+function renderDashboardCharts(){
+let deptData={};
+employees.forEach(e=>{
+let dept=e.dept||'Other';
+deptData[dept]=(deptData[dept]||0)+1;
+});
+
+let payrollData={};
+payrolls.forEach(p=>{
+let month=p.month.substring(5,7)+'/'+p.month.substring(0,4);
+payrollData[month]=(payrollData[month]||0)+p.net;
+});
+
+let ctx1=document.getElementById('deptChart');
+if(ctx1&&ctx1.getContext){
+if(deptChart) deptChart.destroy();
+deptChart=new Chart(ctx1,{
+type:'doughnut',
+data:{
+labels:Object.keys(deptData),
+datasets:[{
+data:Object.values(deptData),
+backgroundColor:['#3b82f6','#10b981','#f59e0b','#ef4444','#8b5cf6','#ec4899'],
+borderColor:'#ffffff',
+borderWidth:2
+}]
+},
+options:{
+responsive:true,
+maintainAspectRatio:true,
+plugins:{legend:{position:'bottom',labels:{font:{size:11},padding:10}}}
+}
+});
+}
+
+let ctx2=document.getElementById('payrollChart');
+if(ctx2&&ctx2.getContext){
+if(payrollChart) payrollChart.destroy();
+payrollChart=new Chart(ctx2,{
+type:'line',
+data:{
+labels:Object.keys(payrollData),
+datasets:[{
+label:'Net Pay',
+data:Object.values(payrollData),
+borderColor:'#3b82f6',
+backgroundColor:'rgba(59,130,246,0.08)',
+fill:true,
+tension:0.3,
+pointBackgroundColor:'#3b82f6',
+pointBorderColor:'#ffffff',
+pointBorderWidth:2,
+pointRadius:4
+}]
+},
+options:{
+responsive:true,
+maintainAspectRatio:true,
+plugins:{legend:{display:false}},
+scales:{y:{beginAtZero:true,ticks:{font:{size:11}}},x:{ticks:{font:{size:11}}}}
+}
+});
+}
+}
+
+function restoreItem(i){
+if(i<0||i>=trash.length) return alert('Invalid item');
+let item=trash[i];
+if(item.type==='emp'&&item.data) employees.push(item.data);
+else if(item.type==='report'&&item.data) reports.push(item.data);
+else if(item.type==='payroll'&&item.data) payrolls.push(item.data);
+else if(item.type==='department'&&item.data) departments.push(item.data);
+trash.splice(i,1);
+saveAll();
+}
+
+function finalDelete(i){
+if(i<0||i>=trash.length) return;
+trash.splice(i,1);
+saveAll();
+}
+
+function emptyTrash(){
+if(confirm('Permanently delete all items in trash?')){
+trash=[];
+saveAll();
+}
+}
+
+function backup(){
+let blob=new Blob([JSON.stringify({employees,reports,payrolls,trash,departments},null,2)],{type:'application/json'});
+let url=URL.createObjectURL(blob);
+let a=document.createElement('a');
+a.href=url;
+a.download='paysuite-backup-'+new Date().toISOString().slice(0,10)+'.json';
+document.body.appendChild(a);
+a.click();
+document.body.removeChild(a);
+URL.revokeObjectURL(url);
+}
+
+function restore(e){
+let file=e.target.files[0];
+if(!file) return;
+let reader=new FileReader();
+reader.onload=ev=>{
+try{
+let data=JSON.parse(ev.target.result);
+if(!data.employees||!data.reports) return alert('Invalid backup file format');
+employees=Array.isArray(data.employees)?data.employees:[];
+reports=Array.isArray(data.reports)?data.reports:[];
+payrolls=Array.isArray(data.payrolls)?data.payrolls:[];
+trash=Array.isArray(data.trash)?data.trash:[];
+departments=Array.isArray(data.departments)?data.departments:[];
+saveAll();
+alert('Data restored successfully');
+}catch(err){
+alert('Invalid or corrupted backup file');
+console.error(err);
+}
+document.getElementById('restoreFile').value='';
+}
+reader.readAsText(file);
+}
+
+function printReport(){
+let content=document.getElementById('reportContent').innerHTML;
+let win=window.open('','_blank');
+win.document.write(`
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Payroll Report</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+@page{size:A4 landscape;margin:10mm}
+@media print{body{margin:0;padding:10mm}}
+body{font-family:'Inter','Segoe UI',Arial,sans-serif;padding:20px;color:#1f2937;background:#fff;font-size:11px}
+.report-header{margin-bottom:20px;padding-bottom:12px;border-bottom:2px solid #e5e7eb;display:flex;justify-content:space-between;align-items:flex-start}
+.report-header-left h3{font-size:16px;font-weight:700;color:#111827;margin-bottom:4px}
+.report-header-left p{font-size:11px;color:#6b7280}
+.report-header-right{text-align:right;font-size:10px;color:#6b7280}
+table{width:100%;border-collapse:collapse;margin-top:12px}
+th,td{border:1px solid #d1d5db;padding:8px 10px;text-align:left;font-size:11px}
+th{background:#f3f4f6;font-weight:700;color:#111827;border-bottom:2px solid #d1d5db}
+tbody tr:nth-child(even){background:#f9fafb}
+td.amount-col,th.amount-col,td.remarks-col,th.remarks-col{text-align:right;font-weight:600}
+.total-row{font-weight:700;background:#f3f4f6;border-top:2px solid #d1d5db}
+</style>
+</head>
+<body>
+${content}
+</body>
+</html>
+`);
+win.document.close();
+win.focus();
+setTimeout(()=>{win.print();},500);
+}
+
+function viewReport(id){
+let r=reports.find(r=>r.id===id);
+if(!r) return;
+
+let totalAmount=0;
+
+let html=`
+<div class="report-header">
+<div class="report-header-left">
+<h3>${escapeHtml(r.name)}</h3>
+<p>Generated on ${formatDate(r.date)}</p>
+</div>
+<div class="report-header-right">
+<div>Report Date: ${r.date}</div>
+<div>Generated: ${new Date().toLocaleDateString('en-GB')}</div>
+</div>
+</div>
+<table><tr>`;
+
+Object.keys(r.data[0]).forEach(k=>{
+let key=k.toLowerCase();
+let cls='';
+if(key.includes('amount')||key.includes('pay')) cls='amount-col';
+if(key.includes('remark')) cls='remarks-col';
+html+=`<th class="${cls}">${escapeHtml(k)}</th>`;
+});
+html+='</tr>';
+
+r.data.forEach((row,idx)=>{
+html+='<tr>';
+Object.entries(row).forEach(([k,v])=>{
+let key=k.toLowerCase();
+let cls='';
+if(key.includes('amount')||key.includes('pay')) cls='amount-col';
+if(key.includes('remark')) cls='remarks-col';
+let val=v;
+if((key.includes('amount')||key.includes('pay'))&&!isNaN(v)){
+let numVal=Number(v||0);
+totalAmount+=numVal;
+val=formatCurrency(numVal);
+}else{
+val=escapeHtml(String(val||'-'));
+}
+html+=`<td class="${cls}">${val}</td>`;
+});
+html+='</tr>';
+});
+
+if(totalAmount>0){
+html+=`<tr class="total-row"><td colspan="${Object.keys(r.data[0]).length-1}" style="text-align:right">TOTAL:</td><td class="amount-col">${formatCurrency(totalAmount)}</td></tr>`;
+}
+html+='</table>';
+
+document.getElementById('reportContent').innerHTML=html;
+reportModal.style.display='flex';
+}
+
+function viewEmp(idKey){
+let e=employees.find(x=>x.idKey===idKey);
+if(!e) return alert('Employee not found');
+let photoHtml=e.photo?`<img src="${e.photo}" alt="${escapeHtml(e.name)}">`:'<img src="" style="display:none">';
+let isProbationStatus=isProbation(e.join,e.probation_period);
+let probationClass=isProbationStatus?'background:#fee2e2;border:1px solid #fecaca;color:#7f1d1d':'background:#dcfce7;border:1px solid #bbf7d0;color:#15803d';
+let probationText=isProbationStatus?`🔴 In Probation (${getRemainingProbationDays(e.join,e.probation_period)} days remaining)`:'✓ Completed';
+
+let subDeptName='-';
+if(e.subDeptId){
+let dept=departments.find(d=>d.name===e.dept);
+if(dept){
+let subDept=dept.subDepartments?.find(s=>String(s.id)===String(e.subDeptId));
+if(subDept) subDeptName=subDept.name;
+}
+}
+
+empDetails.innerHTML=`
+<div class="emp-view-card">
+<div class="emp-view-header">
+${photoHtml}
+<h3>${e.name}</h3>
+<p>${e.designation||'Employee'}</p>
+</div>
+<div class="emp-view-body">
+<div class="emp-info-grid">
+<div class="emp-info-item">
+<div class="emp-info-label">Employee ID</div>
+<div class="emp-info-value">${e.id}</div>
+</div>
+<div class="emp-info-item">
+<div class="emp-info-label">Department</div>
+<div class="emp-info-value">${e.dept||'-'}</div>
+</div>
+<div class="emp-info-item">
+<div class="emp-info-label">Sub Department</div>
+<div class="emp-info-value">${subDeptName}</div>
+</div>
+<div class="emp-info-item">
+<div class="emp-info-label">Designation</div>
+<div class="emp-info-value">${e.designation||'-'}</div>
+</div>
+<div class="emp-info-item">
+<div class="emp-info-label">Job Tenure</div>
+<div class="emp-info-value">${calculateTenure(e.join)}</div>
+</div>
+<div class="emp-info-item" style="${probationClass};padding:8px;border-radius:4px">
+<div class="emp-info-label" style="color:inherit">Probation Status</div>
+<div class="emp-info-value" style="color:inherit">${probationText}</div>
+</div>
+<div class="emp-info-item">
+<div class="emp-info-label">Join Date</div>
+<div class="emp-info-value">${formatDate(e.join)}</div>
+</div>
+<div class="emp-info-item">
+<div class="emp-info-label">Date of Birth</div>
+<div class="emp-info-value">${formatDate(e.dob)}</div>
+</div>
+<div class="emp-info-item">
+<div class="emp-info-label">Probation Period</div>
+<div class="emp-info-value">${e.probation_period||0} Days</div>
+</div>
+<div class="emp-info-item">
+<div class="emp-info-label">Present Address</div>
+<div class="emp-info-value">${e.present_address||'-'}</div>
+</div>
+<div class="emp-info-item">
+<div class="emp-info-label">Work Email</div>
+<div class="emp-info-value" style="font-size:11px">${e.work_email||'-'}</div>
+</div>
+<div class="emp-info-item">
+<div class="emp-info-label">Work Phone</div>
+<div class="emp-info-value">${e.work_phone||'-'}</div>
+</div>
+<div class="emp-info-item">
+<div class="emp-info-label">Personal Phone</div>
+<div class="emp-info-value">${e.personal_phone||'-'}</div>
+</div>
+<div class="emp-info-item">
+<div class="emp-info-label">Monthly Salary</div>
+<div class="emp-info-value">${formatCurrency(e.salary)}</div>
+</div>
+<div class="emp-info-item">
+<div class="emp-info-label">Work Station</div>
+<div class="emp-info-value">${e.work_station||'-'}</div>
+</div>
+<div class="emp-info-item">
+<div class="emp-info-label">Line Manager</div>
+<div class="emp-info-value">${e.line_manager||'-'}</div>
+</div>
+<div class="emp-info-item">
+<div class="emp-info-label">Manager Email</div>
+<div class="emp-info-value" style="font-size:11px">${e.line_manager_email||'-'}</div>
+</div>
+<div class="emp-info-item">
+<div class="emp-info-label">Manager Phone</div>
+<div class="emp-info-value">${e.line_manager_phone||'-'}</div>
+</div>
+<div class="emp-info-item">
+<div class="emp-info-label">Bank Name</div>
+<div class="emp-info-value">${e.bank_name||'-'}</div>
+</div>
+<div class="emp-info-item">
+<div class="emp-info-label">Account Name</div>
+<div class="emp-info-value">${e.bank_account_name||'-'}</div>
+</div>
+<div class="emp-info-item">
+<div class="emp-info-label">Account Number</div>
+<div class="emp-info-value">${e.bank_account_number||'-'}</div>
+</div>
+<div class="emp-info-item">
+<div class="emp-info-label">Routing Number</div>
+<div class="emp-info-value">${e.bank_routing_number||'-'}</div>
+</div>
+<div class="emp-info-item">
+<div class="emp-info-label">Bank Branch</div>
+<div class="emp-info-value">${e.bank_branch||'-'}</div>
+</div>
+<div class="emp-info-item">
+<div class="emp-info-label">NID Number</div>
+<div class="emp-info-value">${e.nid_number||'-'}</div>
+</div>
+<div class="emp-info-item">
+<div class="emp-info-label">Passport Number</div>
+<div class="emp-info-value">${e.passport_number||'-'}</div>
+</div>
+<div class="emp-info-item">
+<div class="emp-info-label">Emergency Contact</div>
+<div class="emp-info-value">${e.emergency_contact_name||'-'}</div>
+</div>
+<div class="emp-info-item">
+<div class="emp-info-label">Emergency Phone</div>
+<div class="emp-info-value">${e.emergency_contact_phone||'-'}</div>
+</div>
+<div class="emp-info-item">
+<div class="emp-info-label">Relation</div>
+<div class="emp-info-value">${e.emergency_contact_relation||'-'}</div>
+</div>
+</div>
+<div class="emp-view-footer">
+<button onclick="editEmp(${e.idKey})">✏️ Edit</button>
+<button onclick="closeModal()" style="background:#d1d5db;color:#111827">Close</button>
+</div>
+</div>`;
+empModal.style.display='flex';
+}
+
+function editEmp(idKey){
+let e=employees.find(x=>x.idKey===idKey);
+if(!e) return alert('Employee not found');
+editingEmpId=idKey;
+editingPhotoData=e.photo;
+
+let photoPreview=e.photo?`<img src="${e.photo}" class="photo-preview">`:'<div style="width:80px;height:80px;background:#f3f4f6;border-radius:6px;display:flex;align-items:center;justify-content:center;margin:0 auto 8px;color:#9ca3af">No photo</div>';
+
+let deptOptions='<option value="">-- Select Department --</option>';
+departments.forEach(d=>{
+let selected=d.name===e.dept?'selected':'';
+deptOptions+=`<option value="${d.name}" ${selected}>${d.name}</option>`;
+});
+
+let subDeptOptions='<option value="">-- Select Sub-Department --</option>';
+let selectedDept=departments.find(d=>d.name===e.dept);
+if(selectedDept&&selectedDept.subDepartments){
+selectedDept.subDepartments.forEach(sub=>{
+let selected=String(sub.id)===String(e.subDeptId)?'selected':'';
+subDeptOptions+=`<option value="${sub.id}" ${selected} data-head-name="${sub.headName}" data-head-designation="${sub.headDesignation}" data-head-email="${sub.headEmail}" data-head-phone="${sub.headPhone}">${sub.name}</option>`;
+});
+}
+
+empDetails.innerHTML=`
+<div class="emp-view-card">
+<div class="emp-view-header">
+<div class="photo-upload-section">
+${photoPreview}
+<input type="file" id="editPhoto" accept="image/*" style="display:none;">
+<button onclick="document.getElementById('editPhoto').click()" style="padding:6px 12px;background:#e5e7eb;color:#111827;border:1px solid #d1d5db;border-radius:4px;cursor:pointer;font-weight:500;font-size:12px">Change Photo</button>
+</div>
+</div>
+<div class="emp-view-body">
+<div class="edit-form-grid">
+<div class="edit-section-title">Personal Info</div>
+<input value="${e.name}" id="editName" placeholder="Full Name">
+<input value="${e.id}" id="editId" placeholder="Employee ID">
+<input value="${e.dob}" type="date" id="editDob">
+<input value="${e.present_address}" id="editPresentAddress" placeholder="Present Address">
+<input value="${e.nid_number}" id="editNID" placeholder="NID Number">
+<input value="${e.passport_number}" id="editPassport" placeholder="Passport Number">
+
+<div class="edit-section-title">Job Details</div>
+<input value="${e.designation}" id="editDesignation" placeholder="Designation">
+<select id="editDept" onchange="updateEditSubDeptOptions()">
+${deptOptions}
+</select>
+<select id="editSubDept">
+${subDeptOptions}
+</select>
+<input value="${e.join}" type="date" id="editJoin">
+<input value="${e.probation_period}" type="number" id="editProbation" placeholder="Probation Period (days)">
+<input value="${e.work_station}" id="editWorkStation" placeholder="Work Station">
+<input value="${Number(e.salary)}" type="number" id="editSalary" placeholder="Monthly Salary">
+
+<div class="edit-section-title">Contact Info</div>
+<input value="${e.work_email}" type="email" id="editWorkEmail" placeholder="Work Email">
+<input value="${e.work_phone}" id="editWorkPhone" placeholder="Work Phone">
+<input value="${e.personal_phone}" id="editPersonalPhone" placeholder="Personal Phone">
+
+<div class="edit-section-title">Line Manager</div>
+<input value="${e.line_manager}" id="editLineManager" placeholder="Manager Name" readonly>
+<input value="${e.line_manager_designation}" id="editManagerDesi" placeholder="Manager Designation" readonly>
+<input value="${e.line_manager_email}" type="email" id="editManagerEmail" placeholder="Manager Email" readonly>
+<input value="${e.line_manager_phone}" id="editManagerPhone" placeholder="Manager Phone" readonly>
+
+<div class="edit-section-title">Bank Details</div>
+<input value="${e.bank_name}" id="editBankName" placeholder="Bank Name">
+<input value="${e.bank_account_name}" id="editBankAccName" placeholder="Account Name">
+<input value="${e.bank_account_number}" id="editBankAccNum" placeholder="Account Number">
+<input value="${e.bank_routing_number}" id="editBankRouting" placeholder="Routing Number">
+<input value="${e.bank_branch}" id="editBankBranch" placeholder="Bank Branch">
+
+<div class="edit-section-title">Emergency Contact</div>
+<input value="${e.emergency_contact_name}" id="editEmergencyName" placeholder="Contact Name">
+<input value="${e.emergency_contact_phone}" id="editEmergencyPhone" placeholder="Contact Phone">
+<input value="${e.emergency_contact_relation}" id="editEmergencyRelation" placeholder="Relation">
+</div>
+</div>
+<div class="emp-view-footer">
+<button onclick="saveEditedEmp()">💾 Save Changes</button>
+<button onclick="closeModal()" style="background:#d1d5db;color:#111827">Cancel</button>
+</div>
+</div>`;
+empModal.style.display='flex';
+
+document.getElementById('editPhoto').onchange=function(e){
+let file=e.target.files[0];
+if(file&&file.type.startsWith('image/')){
+let reader=new FileReader();
+reader.onload=ev=>{
+editingPhotoData=ev.target.result;
+let photoDiv=document.querySelector('.photo-upload-section');
+photoDiv.innerHTML=`<img src="${ev.target.result}" class="photo-preview"><input type="file" id="editPhoto" accept="image/*" style="display:none;"><button onclick="document.getElementById('editPhoto').click()" style="padding:6px 12px;background:#e5e7eb;color:#111827;border:1px solid #d1d5db;border-radius:4px;cursor:pointer;font-weight:500;font-size:12px">Change Photo</button>`;
+document.getElementById('editPhoto').onchange=arguments.callee;
+};
+reader.readAsDataURL(file);
+}
+};
+
+document.getElementById('editDept').onchange=updateEditSubDeptOptions;
+document.getElementById('editSubDept').addEventListener('change',function(){
+if(this.value){
+let selectedOption=this.options[this.selectedIndex];
+document.getElementById('editLineManager').value=selectedOption.dataset.headName||'';
+document.getElementById('editManagerDesi').value=selectedOption.dataset.headDesignation||'';
+document.getElementById('editManagerEmail').value=selectedOption.dataset.headEmail||'';
+document.getElementById('editManagerPhone').value=selectedOption.dataset.headPhone||'';
+}
+});
+}
+
+function updateEditSubDeptOptions(){
+let deptName=document.getElementById('editDept').value;
+let dept=departments.find(d=>d.name===deptName);
+let subDeptSelect=document.getElementById('editSubDept');
+
+if(dept&&dept.subDepartments&&dept.subDepartments.length>0){
+subDeptSelect.innerHTML='<option value="">-- Select Sub-Department --</option>';
+dept.subDepartments.forEach(sub=>{
+subDeptSelect.innerHTML+=`<option value="${sub.id}" data-head-name="${sub.headName}" data-head-designation="${sub.headDesignation}" data-head-email="${sub.headEmail}" data-head-phone="${sub.headPhone}">${sub.name}</option>`;
+});
+}else{
+subDeptSelect.innerHTML='<option value="">-- No Sub-Departments --</option>';
+}
+
+// Auto-populate line manager info from department
+if(dept){
+document.getElementById('editLineManager').value=dept.headName||'';
+document.getElementById('editManagerDesi').value=dept.headDesignation||'';
+document.getElementById('editManagerEmail').value=dept.headEmail||'';
+document.getElementById('editManagerPhone').value=dept.headPhone||'';
+}
+}
+
+function saveEditedEmp(){
+if(!editingEmpId) return alert('Invalid edit session');
+let e=employees.find(x=>x.idKey===editingEmpId);
+if(!e) return alert('Employee not found');
+
+e.name=escapeHtml(document.getElementById('editName').value.trim());
+e.id=escapeHtml(document.getElementById('editId').value.trim());
+e.dob=document.getElementById('editDob').value;
+e.present_address=escapeHtml(document.getElementById('editPresentAddress').value.trim());
+e.nid_number=escapeHtml(document.getElementById('editNID').value.trim());
+e.passport_number=escapeHtml(document.getElementById('editPassport').value.trim());
+e.designation=escapeHtml(document.getElementById('editDesignation').value.trim());
+e.dept=escapeHtml(document.getElementById('editDept').value.trim());
+e.subDeptId=document.getElementById('editSubDept').value;
+e.join=document.getElementById('editJoin').value;
+e.probation_period=Math.max(0,Number(document.getElementById('editProbation').value||0));
+e.work_station=escapeHtml(document.getElementById('editWorkStation').value.trim());
+e.salary=Math.max(0,Number(document.getElementById('editSalary').value||0));
+e.work_email=escapeHtml(document.getElementById('editWorkEmail').value.trim());
+e.work_phone=escapeHtml(document.getElementById('editWorkPhone').value.trim());
+e.personal_phone=escapeHtml(document.getElementById('editPersonalPhone').value.trim());
+e.line_manager=escapeHtml(document.getElementById('editLineManager').value.trim());
+e.line_manager_designation=escapeHtml(document.getElementById('editManagerDesi').value.trim());
+e.line_manager_email=escapeHtml(document.getElementById('editManagerEmail').value.trim());
+e.line_manager_phone=escapeHtml(document.getElementById('editManagerPhone').value.trim());
+e.bank_name=escapeHtml(document.getElementById('editBankName').value.trim());
+e.bank_account_name=escapeHtml(document.getElementById('editBankAccName').value.trim());
+e.bank_account_number=escapeHtml(document.getElementById('editBankAccNum').value.trim());
+e.bank_routing_number=escapeHtml(document.getElementById('editBankRouting').value.trim());
+e.bank_branch=escapeHtml(document.getElementById('editBankBranch').value.trim());
+e.emergency_contact_name=escapeHtml(document.getElementById('editEmergencyName').value.trim());
+e.emergency_contact_phone=escapeHtml(document.getElementById('editEmergencyPhone').value.trim());
+e.emergency_contact_relation=escapeHtml(document.getElementById('editEmergencyRelation').value.trim());
+e.photo=editingPhotoData;
+
+editingEmpId=null;
+editingPhotoData=null;
+saveAll();
+closeModal();
+alert('Employee updated successfully');
+}
+
+function closeModal(){empModal.style.display='none'}
+function closeReport(){reportModal.style.display='none'}
+
+function uploadExcel(){
+let f=fileInput.files[0],name=reportName.value.trim(),date=reportDate.value;
+if(!f||!name||!date) return alert('Please fill all fields');
+if(!f.name.match(/\.(xlsx?|csv)$/i)) return alert('Please select Excel or CSV file');
+let r=new FileReader();
+r.onerror=()=>alert('Error reading file');
+r.onload=e=>{
+try{
+let wb=XLSX.read(new Uint8Array(e.target.result),{type:'array'});
+let data=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+if(!data.length) return alert('Spreadsheet is empty');
+let newReport={id:Date.now().toString(),name:escapeHtml(name),date,data};
+reports=[newReport,...reports];
+saveAll();
+fileInput.value='';
+reportName.value='';
+reportDate.value='';
+alert('Report uploaded successfully');
+}catch(err){
+alert('Error processing file: '+err.message);
+console.error(err);
+}
+}
+r.readAsArrayBuffer(f);
+}
+
+render();
+</script>
+
+</body>
+</html>
